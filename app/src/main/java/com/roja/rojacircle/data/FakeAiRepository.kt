@@ -10,13 +10,12 @@ import kotlinx.coroutines.delay
  * food, music, sports, travel, and simple daily questions, plus
  * friendly small talk (greetings, jokes, good morning / good night).
  *
- * This version has no API key and no network, so it cannot show live
- * weather, traffic, news, or movie showtimes yet. For those topics it
- * gives a clear demo reply and says a live data service will be
- * connected later. It never makes up live information.
- *
- * A real AI model and live data services can later replace this class
- * behind the same [AiRepository] interface without touching the UI.
+ * Live weather is handled separately by [WeatherService] through
+ * [RojaCircleRepository]. This class covers the other topics with
+ * local demo replies: it cannot show live traffic, news, or movie
+ * showtimes yet, so for those topics it gives a clear demo reply and
+ * says a live data service will be connected later. It never makes
+ * up live information.
  */
 class FakeAiRepository(
     private val replyDelayMillis: Long = 900L
@@ -25,7 +24,10 @@ class FakeAiRepository(
     private var jokeIndex = 0
     private var movieIndex = 0
 
-    override suspend fun replyTo(userMessage: String): String {
+    override suspend fun replyTo(userMessage: String): ChatReply =
+        ChatReply(replyText(userMessage))
+
+    private suspend fun replyText(userMessage: String): String {
         delay(replyDelayMillis) // simulate "thinking" so the typing indicator shows
         val original = userMessage.trim()
         val text = original.lowercase()
@@ -46,7 +48,7 @@ class FakeAiRepository(
 
             text.containsAny("what can you do", "options", "menu", "help me") ->
                 "Here are some things you can ask me:\n\n" +
-                    "🌦️ Weather — \"What is the weather today?\"\n" +
+                    "🌦️ Weather (live) — \"Weather in Greer\"\n" +
                     "🎬 Films — \"Suggest a good movie\"\n" +
                     "🚗 Traffic — \"How is the traffic?\"\n" +
                     "📰 News — \"Tell me today's news\"\n" +
@@ -55,21 +57,17 @@ class FakeAiRepository(
                     "💬 Or just chat, like friends\n\n" +
                     "Tap a suggestion below or type your question."
 
-            // ---- Weather (live data needs an API later) ----
+            // ---- Weather (live, via WeatherService in RojaCircleRepository;
+            // this branch is only a fallback if this class is used alone) ----
             text.containsAny("weather", "rain", "sunny", "temperature", "forecast", "cold outside", "hot outside") ->
-                "I can't check live weather yet 🌦️ This version works " +
-                    "offline with demo replies, so I don't want to guess " +
-                    "and give you wrong information.\n\n" +
-                    "A weather service will be connected in a later " +
-                    "version. Then you can ask \"Weather in Greer?\" and " +
-                    "get the real temperature and rain chance.\n\n" +
-                    "For now, tell me your city and what you are planning — " +
-                    "I can help you think about what to wear or carry."
+                "I can check live weather 🌦️ Tell me the city — " +
+                    "for example, \"Weather in Greer\" — and I'll get " +
+                    "the real temperature and rain chance."
 
             // ---- Traffic (live data needs an API later) ----
             text.containsAny("traffic", "road", "route", "drive", "driving", "directions", "how long to reach") ->
-                "I can't see live traffic yet 🚗 This version works " +
-                    "offline, so I don't know about delays or road work " +
+                "I can't see live traffic yet 🚗 Live traffic is not " +
+                    "connected yet, so I don't know about delays or road work " +
                     "right now.\n\n" +
                     "Live traffic and routes will come when a maps service " +
                     "is connected later.\n\n" +
@@ -79,8 +77,8 @@ class FakeAiRepository(
 
             // ---- News (live data needs an API later) ----
             text.containsAny("news", "headline", "what happened today", "latest update") ->
-                "I can't read today's news yet 📰 This version has no " +
-                    "internet connection, so anything I said would be old " +
+                "I can't read today's news yet 📰 Live news is not " +
+                    "connected yet, so anything I said would be old " +
                     "or made up — and I don't want to do that.\n\n" +
                     "A news service will be connected in a later version. " +
                     "Until then, what kind of news do you like — local, " +
@@ -120,8 +118,8 @@ class FakeAiRepository(
 
             // ---- Sports ----
             text.containsAny("sport", "cricket", "football", "soccer", "match", "score") ->
-                "I can't check live scores yet ⚽ This version works " +
-                    "offline, so I don't know today's match results.\n\n" +
+                "I can't check live scores yet ⚽ Live scores are not " +
+                    "connected yet, so I don't know today's match results.\n\n" +
                     "Live scores will come with a sports service later. " +
                     "Which team do you support?"
 
@@ -146,9 +144,9 @@ class FakeAiRepository(
                 "I'm RojaCircle 💜 — a friendly chat app for everyday " +
                     "questions: weather, films, traffic, news, places, " +
                     "food, music, and simple daily talk.\n\n" +
-                    "Right now I reply with built-in demo answers (no " +
-                    "internet yet). Live information will be connected " +
-                    "in a later version."
+                    "Weather is live now — try \"Weather in Greer\". " +
+                    "Other topics still use built-in demo answers " +
+                    "until their live services are connected."
 
             text.containsAny("joke", "make me laugh", "funny") ->
                 nextJoke()
@@ -177,8 +175,9 @@ class FakeAiRepository(
 
             else ->
                 "I hear you 💬 You said: \"$original\"\n\n" +
-                    "I'm still learning — this is a demo reply, with no " +
-                    "internet or live information connected yet. " +
+                    "I'm still learning — this is a demo reply. " +
+                    "Weather is live (try \"Weather in Greer\"); other " +
+                    "live information is not connected yet. " +
                     "Try asking about weather, films, traffic, news, " +
                     "places, food, or music — or tap a suggestion below."
         }

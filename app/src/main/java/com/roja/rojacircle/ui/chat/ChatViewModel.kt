@@ -4,7 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.roja.rojacircle.data.AiRepository
 import com.roja.rojacircle.data.ChatMessage
-import com.roja.rojacircle.data.FakeAiRepository
+import com.roja.rojacircle.data.ChatReply
+import com.roja.rojacircle.data.RojaCircleRepository
 import com.roja.rojacircle.data.Sender
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,11 +31,11 @@ data class ChatUiState(
 /**
  * MVVM: the Compose screen only renders [uiState] and forwards events here.
  * All chat logic (send, typing state, clear) lives in this ViewModel, and
- * replies come through [AiRepository] so a real AI API can replace the fake
- * one later without touching UI code.
+ * replies come through [AiRepository] (live weather + demo topics)
+ * so new services can be added later without touching UI code.
  */
 class ChatViewModel(
-    private val aiRepository: AiRepository = FakeAiRepository()
+    private val aiRepository: AiRepository = RojaCircleRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChatUiState())
@@ -65,10 +66,14 @@ class ChatViewModel(
         }
         viewModelScope.launch {
             val reply = runCatching { aiRepository.replyTo(text) }
-                .getOrElse { "Sorry, something went wrong. Please try again." }
+                .getOrElse { ChatReply("Sorry, something went wrong. Please try again.") }
             _uiState.update { state ->
                 state.copy(
-                    messages = state.messages + ChatMessage(text = reply, sender = Sender.AI),
+                    messages = state.messages + ChatMessage(
+                        text = reply.text,
+                        sender = Sender.AI,
+                        weather = reply.weather
+                    ),
                     isAiTyping = false
                 )
             }
@@ -79,17 +84,4 @@ class ChatViewModel(
         _uiState.value = ChatUiState()
     }
 
-    companion object {
-        /** One-tap starters for everyday questions and friendly chat. */
-        val suggestions = listOf(
-            "Hi RojaCircle, let's chat",
-            "What is the weather today?",
-            "Suggest a good movie",
-            "How is the traffic?",
-            "Tell me today's news",
-            "Places to visit near me",
-            "Tell me a joke",
-            "What can you do?"
-        )
-    }
 }

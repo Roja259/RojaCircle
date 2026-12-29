@@ -1,6 +1,7 @@
 package com.roja.rojacircle
 
 import com.roja.rojacircle.data.AiRepository
+import com.roja.rojacircle.data.ChatReply
 import com.roja.rojacircle.data.Sender
 import com.roja.rojacircle.ui.chat.ChatViewModel
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +35,7 @@ class ChatViewModelTest {
     fun `sending a message appends user then AI message`() = runTest(dispatcher) {
         val viewModel = ChatViewModel(
             aiRepository = object : AiRepository {
-                override suspend fun replyTo(userMessage: String) = "Echo: $userMessage"
+                override suspend fun replyTo(userMessage: String) = ChatReply("Echo: $userMessage")
             }
         )
 
